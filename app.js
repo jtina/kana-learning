@@ -1,3 +1,4 @@
+import { Uzbek, uzTabs } from './uzbek.js';
 import { html, render, Component } from './vendor/htm-preact.js';
 import { buildKana } from './kana-data.js';
 import * as PH from './phrases-data.js';
@@ -11,7 +12,9 @@ const furi = (segs, size) => segs.map(s => s.rt ? html`<ruby>${s.t}<rt style=${`
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 
 class App extends Component {
-  state = { kana: buildKana(), ph: PH, tab: 'chart', cScript: 'h', cSet: 'basic', romaji: true, sel: null,
+  state = { language: load('kanapocket-language', 'ja') === 'uz' ? 'uz' : 'ja',
+    uzTab: 'grammar', best: load('kanapocket-uz-best', null),
+    kana: buildKana(), ph: PH, tab: 'chart', cScript: 'h', cSet: 'basic', romaji: true, sel: null,
     mode: 'mc', qScript: 'h', qSets: { basic: true, dakuten: false, combo: false }, dir: 'k2r', qLen: 20,
     q: null, rCats: {}, wCats: {}, vdir: 'j2e', wcat: 1, stats: load('kanapocket-stats', {}), stars: load('kanapocket-stars', {}), phRomaji: load('kanapocket-phromaji', null) ?? undefined, cat: 1 };
 
@@ -20,7 +23,7 @@ class App extends Component {
     if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
   }
   // Scroll the content area back to the top whenever the screen changes
-  viewKey() { const S = this.state, q = S.q; return [S.tab, S.tab === 'quiz' ? (q ? (q.done ? 'done' : 'q' + q.i) : 'setup') : '', S.tab === 'phrases' ? S.cat : '', S.tab === 'words' ? S.wcat : ''].join('|'); }
+  viewKey() { const S = this.state, q = S.q; if (S.language === 'uz') return S.uzTab + '-uz'; return [S.tab, S.tab === 'quiz' ? (q ? (q.done ? 'done' : 'q' + q.i) : 'setup') : '', S.tab === 'phrases' ? S.cat : '', S.tab === 'words' ? S.wcat : ''].join('|'); }
   componentDidUpdate() { const k = this.viewKey(); if (k !== this.lastView) { this.lastView = k; if (this.main) this.main.scrollTop = 0; } }
   mainRef = el => { this.main = el; };
   save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -164,8 +167,11 @@ class App extends Component {
 
   vals() {
     const S = this.state, set = o => this.setState(o), K = S.kana;
-    const tabs = [['chart', 'あ', 'Chart'], ['quiz', '問', 'Quiz'], ['phrases', '話', 'Phrases'], ['words', '語', 'Words'], ['progress', '歩', 'Progress']];
-    const nav = tabs.map(([t, glyph, label]) => { const on = S.tab === t; return { glyph, label, go: () => set({ tab: t }), bg: on ? '#fff' : 'transparent', color: on ? '#b44d66' : '#5e4a50', iconBg: on ? '#d0647d' : '#efe0e3', iconColor: on ? '#fff' : '#86727a' }; });
+    const uz = S.language === 'uz';
+    const tabKey = uz ? 'uzTab' : 'tab';
+    const tabs = uz ? uzTabs : [['chart', 'あ', 'Chart'], ['quiz', '問', 'Quiz'], ['phrases', '話', 'Phrases'], ['words', '語', 'Words'], ['progress', '歩', 'Progress']];
+    const nav = tabs.map(([t, glyph, label]) => { const on = S[tabKey] === t; return { glyph, label, go: () => set({ [tabKey]: t }), bg: on ? '#fff' : 'transparent', color: on ? '#b44d66' : '#5e4a50', iconBg: on ? '#d0647d' : '#efe0e3', iconColor: on ? '#fff' : '#86727a' }; });
+    if (uz) return { nav, uz };
     const v = { nav, isChart: S.tab === 'chart', isPhrases: S.tab === 'phrases', isProgress: S.tab === 'progress', isWords: S.tab === 'words', showRomaji: S.romaji,
       romajiLabel: S.romaji ? 'Hide romaji' : 'Show romaji', toggleRomaji: () => set({ romaji: !S.romaji }) };
     v.scriptSeg = this.seg([['h', 'ひらがな'], ['k', 'カタカナ']], S.cScript, x => set({ cScript: x, sel: null }));
@@ -298,6 +304,16 @@ class App extends Component {
 
   render() {
     const v = this.vals();
+    const picker = html`<label class="language">Study language
+      <select value=${this.state.language} onChange=${e => {
+        const language = e.target.value;
+        window.speechSynthesis?.cancel();
+        this.save('kanapocket-language', language);
+        this.setState({ language });
+      }}>
+        <option value="ja">Japanese</option><option value="uz">Uzbek</option>
+      </select>
+    </label>`;
     const segBtn = (o, pad = 16) => html`<button onClick=${o.go} style=${`border:none;border-radius:10px;padding:0 ${pad}px;min-height:44px;font:inherit;font-size:15px;font-weight:700;background:${o.bg};color:${o.color};box-shadow:${o.shadow};cursor:pointer`}>${o.label}</button>`;
     const segGroup = (list, pad) => html`<div style="display:flex;padding:4px;background:#f2e6e8;border-radius:14px;gap:4px">${list.map(o => segBtn(o, pad))}</div>`;
     const card = 'background:#fff;border:1px solid #eee1e3';
@@ -309,7 +325,8 @@ class App extends Component {
   <div class="sidebar" style="width:220px;flex-shrink:0;background:#f7eeef;border-right:1px solid #eee1e3;display:flex;flex-direction:column;padding:32px 14px 24px;gap:32px;box-sizing:border-box">
     <div class="brand" style="padding:0 12px;display:flex;flex-direction:column;gap:2px">
       <div style="font-size:24px;font-weight:700;color:#c25a73">Kana Pocket</div>
-      <div style="font-size:13px;color:#86727a">かなポケット</div>
+      <div style="font-size:13px;color:#86727a">${v.uz ? 'O‘zbek tili' : 'かなポケット'}</div>
+      ${picker}
     </div>
     <div class="navlist" style="display:flex;flex-direction:column;gap:6px">
       ${v.nav.map(n => html`
@@ -318,11 +335,19 @@ class App extends Component {
           <span>${n.label}</span>
         </button>`)}
     </div>
-    <div class="foot" style="margin-top:auto;padding:0 12px;font-size:12px;color:#a08d93;line-height:1.5">Progress and saved phrases stay on this device.</div>
+    <div class="foot" style="margin-top:auto;padding:0 12px;font-size:12px;color:#a08d93;line-height:1.5">${v.uz ? 'Your best score stays on this device.' : 'Progress and saved phrases stay on this device.'}</div>
   </div>
 
   <div ref=${this.mainRef} style="flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch">
 
+    <div class="mobile-language">${picker}</div>
+    ${v.uz && html`<${Uzbek} tab=${this.state.uzTab} best=${this.state.best}
+      start=${() => this.setState({ uzTab: 'quiz' })}
+      finish=${score => {
+        const best = Math.max(score, this.state.best || 0);
+        this.save('kanapocket-uz-best', best);
+        this.setState({ best });
+      }} />`}
     ${v.isChart && html`
       <div class="page" style="padding:36px 40px 56px;display:flex;flex-direction:column;gap:24px;max-width:1120px;box-sizing:border-box">
         <div style="display:flex;flex-direction:column;gap:4px">
