@@ -2,10 +2,10 @@
 //
 // Built to survive bad networks such as plane / hotel Wi-Fi before you sign in, which either
 // hang requests forever or answer every request with their own "sign in" page.
-const VERSION = 'kanapocket-v7';
+const VERSION = 'kanapocket-v8';
 const FONTS = 'kanapocket-fonts-v2'; // kept across app updates
 const SHELL = [
-  './', 'index.html', 'app.js', 'kana-data.js', 'phrases-data.js', 'vocab-data.js', 'vendor/htm-preact.js',
+  './', 'index.html', 'app.js', 'uzbek.js', 'kana-data.js', 'phrases-data.js', 'vocab-data.js', 'vendor/htm-preact.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 const NET_TIMEOUT = 8000;   // give up on a background refresh after this long

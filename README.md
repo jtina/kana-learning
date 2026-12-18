@@ -1,6 +1,10 @@
 # Kana Pocket かなポケット
 
-An offline-friendly web app for learning hiragana and katakana on an iPad.
+An offline-friendly web app for studying Japanese and Uzbek.
+
+Choose Japanese or Uzbek in the language menu. Uzbek starts with eight grammar lessons, a practice quiz, phrases and words in Latin script. Language and best Uzbek score are saved locally.
+
+## Japanese
 
 - **Chart**: hiragana and katakana (basic, dakuten, combos). Tap a character to hear it and see its stroke count and your accuracy, or quiz yourself on that row.
 - **Quiz**: multiple choice (either direction), type the romaji, or write the kana with your finger or Apple Pencil and mark yourself. Characters you miss come up more often.
@@ -35,6 +39,7 @@ Audio uses the iPad's built-in Japanese text-to-speech voice (Settings → Acces
 
 - `index.html`: page shell, PWA metadata, mobile layout tweaks
 - `app.js`: the app (Preact + htm, vendored in `vendor/`, no build step)
+- `uzbek.js`: Uzbek lessons, reference lists and practice
 - `kana-data.js`, `phrases-data.js`, `vocab-data.js`: character, phrase and vocabulary data
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and home-screen icon
 
